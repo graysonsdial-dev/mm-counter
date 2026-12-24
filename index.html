@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111214"><title>M&M Counter</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111214;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:18px 16px 22px}
+.app{max-width:520px;margin:auto}h1{text-align:center;font-size:29px;margin:8px 0 20px;font-weight:800;letter-spacing:-.5px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{height:158px;border-radius:18px;padding:12px 10px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;color:#fff;overflow:hidden}
+.name{font-size:19px;font-weight:750;line-height:1.2}.main{font-size:34px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.sub{font-size:17px;line-height:1.15;font-weight:650;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.odds{font-size:14px;line-height:1.15;font-weight:650;white-space:nowrap;text-align:center;font-variant-numeric:tabular-nums}
+.controls{display:flex;justify-content:center;gap:12px;margin-top:-1px}
+.pm{width:44px;height:34px;border:1.5px solid rgba(255,255,255,.95);background:transparent;color:white;border-radius:9px;font-size:25px;line-height:1;display:grid;place-items:center;padding:0}
+.pm:disabled{opacity:.35}
+.total{margin-top:16px;background:#24262a;border-radius:18px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.total-label{font-weight:750;font-size:16px}.total-value{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.reset-wrap{margin-top:12px}.reset{width:100%;padding:12px 16px;border-radius:12px;color:#ff7777;border:1px solid #b94a4a;background:transparent;font-size:15px;font-weight:700}
+.tabs{display:flex;justify-content:space-around;align-items:center;gap:12px;border-top:1px solid #414247;margin-top:17px;padding-top:14px}
+.tab{min-width:74px;padding:10px 15px;border-radius:12px;border:1px solid #777980;color:#fff;background:transparent;font-size:20px;font-weight:750}
+.tab.active{background:#f2f2f2;border-color:#f2f2f2;color:#171717}
+@media(max-width:360px){.grid{gap:9px}.card{height:154px;padding:11px 6px}.odds{font-size:12.5px}.sub{font-size:16px}}
+</style></head><body><main class="app">
+<h1>M&amp;M Counter</h1><section class="grid" id="cards"></section>
+<section class="total"><span class="total-label">Total M&amp;Ms pulled</span><span class="total-value" id="total">29</span></section>
+<div class="reset-wrap" id="resetWrap"><button class="reset" id="reset">Reset All</button></div>
+<nav class="tabs"><button class="tab" data-tab="counter">+/−</button><button class="tab" data-tab="percentages">%</button><button class="tab" data-tab="probability">◎</button></nav>
+</main><script>
+(()=>{
+const colors=[{name:"Red",color:"#E54848",p:13},{name:"Orange",color:"#F28C28",p:20},{name:"Yellow",color:"#E5C229",p:14},{name:"Green",color:"#269B59",p:16},{name:"Blue",color:"#3478D4",p:24},{name:"Brown",color:"#906044",p:13}];
+let counts=[3,2,7,3,8,6],tab="counter";
+try{const s=JSON.parse(localStorage.getItem("mm-counter-state"));if(Array.isArray(s)&&s.length===6&&s.every(n=>Number.isInteger(n)&&n>=0))counts=s}catch(e){}
+const cards=document.getElementById("cards"),totalEl=document.getElementById("total"),resetWrap=document.getElementById("resetWrap");
+const total=()=>counts.reduce((a,b)=>a+b,0),gcd=(a,b)=>b===0?a:gcd(b,a%b),save=()=>localStorage.setItem("mm-counter-state",JSON.stringify(counts));
+function render(){cards.innerHTML="";colors.forEach((c,i)=>{const card=document.createElement("article");card.className="card";card.style.background=c.color;
+const name=document.createElement("div");name.className="name";name.textContent=c.name;card.append(name);
+if(tab==="counter"){const n=document.createElement("div");n.className="main";n.textContent=counts[i];card.append(n);
+const controls=document.createElement("div");controls.className="controls";
+const minus=document.createElement("button");minus.className="pm";minus.textContent="−";minus.disabled=counts[i]===0;minus.onclick=()=>{counts[i]=Math.max(0,counts[i]-1);save();render()};
+const plus=document.createElement("button");plus.className="pm";plus.textContent="+";plus.onclick=()=>{counts[i]++;save();render()};controls.append(minus,plus);card.append(controls)
+}else if(tab==="percentages"){const p=document.createElement("div");p.className="main";p.textContent=total()===0?"0.0%":(counts[i]/total()*100).toFixed(1)+"%";const f=document.createElement("div");f.className="sub";f.textContent=counts[i]+" / "+total();card.append(p,f)
+}else{const p=document.createElement("div");p.className="main";p.textContent=c.p+"%";const d=gcd(100-c.p,c.p);const o=document.createElement("div");o.className="odds";o.textContent=((100-c.p)/d)+":"+(c.p/d)+" odds against";card.append(p,o)}
+cards.append(card)});
+totalEl.textContent=total();resetWrap.hidden=tab!=="counter";document.querySelectorAll(".tab").forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))})}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
+document.getElementById("reset").onclick=()=>{if(confirm("Reset all M&M counts to zero?")){counts=[0,0,0,0,0,0];save();render()}};
+render();
+})();
+</script></body></html>
